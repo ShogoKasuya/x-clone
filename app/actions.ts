@@ -66,12 +66,16 @@ export async function createPost(formData: FormData) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  console.log("[createPost] user:", user?.id ?? null);
   if (!user) return { error: "ログインが必要です" };
 
   const { error } = await supabase
     .from("posts")
     .insert({ author_id: user.id, content });
-  if (error) return { error: error.message };
+  if (error) {
+    console.error("[createPost] insert error:", error);
+    return { error: error.message };
+  }
 
   revalidatePath("/");
   return { ok: true };
@@ -148,12 +152,18 @@ export async function toggleFollow(targetUserId: string) {
       .delete()
       .eq("follower_id", user.id)
       .eq("following_id", targetUserId);
-    if (error) return { error: error.message };
+    if (error) {
+      console.error("[toggleFollow] delete error:", error);
+      return { error: error.message };
+    }
   } else {
     const { error } = await supabase
       .from("follows")
       .insert({ follower_id: user.id, following_id: targetUserId });
-    if (error) return { error: error.message };
+    if (error) {
+      console.error("[toggleFollow] insert error:", error);
+      return { error: error.message };
+    }
   }
 
   revalidatePath("/");
